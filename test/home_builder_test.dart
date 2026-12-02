@@ -1,6 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:school_life/features/home/domain/home_builder.dart';
+import 'package:school_life/features/home/domain/home_builder.dart' as hb;
 import 'package:school_life/features/tasks/domain/task.dart';
+
+/// 회의 없이 할 일만 넣는 경우.
+hb.HomeData buildHome({required DateTime now, required List<Task> tasks}) =>
+    hb.buildHome(now: now, tasks: tasks, meetings: const [], series: const []);
 
 Task task(
   String id, {

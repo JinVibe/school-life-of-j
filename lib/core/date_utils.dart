@@ -28,6 +28,10 @@ String toDbDate(DateTime d) =>
 /// "12.3 (수)"
 String formatShortDate(DateTime d) => DateFormat('M.d (E)', 'ko_KR').format(d);
 
+/// "14:05"
+String formatTime(DateTime t) =>
+    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
 /// "12월 3일 수요일"
 String formatLongDate(DateTime d) =>
     DateFormat('M월 d일 EEEE', 'ko_KR').format(d);
