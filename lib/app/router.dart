@@ -1,0 +1,113 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../features/auth/data/auth_repository.dart';
+import '../features/auth/ui/login_screen.dart';
+import '../features/projects/ui/project_detail_screen.dart';
+import '../features/projects/ui/project_form_screen.dart';
+import '../features/projects/ui/project_list_screen.dart';
+import 'placeholder_screen.dart';
+import 'shell.dart';
+
+final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
+/// 로그인 상태가 바뀌면 redirect 를 다시 평가하게 한다.
+class _StreamListenable extends ChangeNotifier {
+  _StreamListenable(Stream<Object?> stream) {
+    _sub = stream.listen((_) => notifyListeners());
+  }
+
+  late final StreamSubscription<Object?> _sub;
+
+  @override
+  void dispose() {
+    _sub.cancel();
+    super.dispose();
+  }
+}
+
+// 정적 호스팅이라 기본값인 hash URL 전략을 그대로 쓴다 (usePathUrlStrategy 호출 금지).
+final routerProvider = Provider<GoRouter>((ref) {
+  final auth = ref.watch(authRepositoryProvider);
+  final refresh = _StreamListenable(auth.authStateChanges());
+  ref.onDispose(refresh.dispose);
+
+  final router = GoRouter(
+    navigatorKey: _rootKey,
+    initialLocation: '/home',
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final atLogin = state.matchedLocation == '/login';
+      if (!auth.isSignedIn) return atLogin ? null : '/login';
+      if (atLogin) return '/home';
+      return null;
+    },
+    routes: [
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => AppShell(navigationShell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/home',
+                builder: (_, _) => const PlaceholderScreen(title: '홈'),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/projects',
+                builder: (_, _) => const ProjectListScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, _) => const ProjectFormScreen(),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) => ProjectDetailScreen(
+                      projectId: state.pathParameters['id']!,
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'edit',
+                        parentNavigatorKey: _rootKey,
+                        builder: (_, state) => ProjectFormScreen(
+                          projectId: state.pathParameters['id']!,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/calendar',
+                builder: (_, _) => const PlaceholderScreen(title: '캘린더'),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/requirements',
+                builder: (_, _) => const PlaceholderScreen(title: '졸업요건'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+  return router;
+});

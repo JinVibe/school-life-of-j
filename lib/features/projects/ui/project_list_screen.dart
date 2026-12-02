@@ -1,0 +1,143 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/theme.dart';
+import '../../../core/error_message.dart';
+import '../../../core/widgets.dart';
+import '../../auth/data/auth_repository.dart';
+import '../data/project_repository.dart';
+import '../domain/project.dart';
+
+class ProjectListScreen extends ConsumerStatefulWidget {
+  const ProjectListScreen({super.key});
+
+  @override
+  ConsumerState<ProjectListScreen> createState() => _ProjectListScreenState();
+}
+
+class _ProjectListScreenState extends ConsumerState<ProjectListScreen> {
+  bool _showArchived = false;
+
+  Future<void> _signOut() async {
+    try {
+      await ref.read(authRepositoryProvider).signOut();
+    } catch (e) {
+      if (mounted) showErrorSnackBar(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final projects = ref.watch(allProjectsProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('프로젝트'),
+        actions: [
+          IconButton(
+            tooltip: '프로젝트 추가',
+            icon: const Icon(Icons.add),
+            onPressed: () => context.push('/projects/new'),
+          ),
+          PopupMenuButton<String>(
+            tooltip: '더보기',
+            icon: const Icon(Icons.more_vert),
+            onSelected: (v) {
+              if (v == 'logout') _signOut();
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'logout', child: Text('로그아웃')),
+            ],
+          ),
+        ],
+      ),
+      body: AsyncBody(
+        value: projects,
+        data: (all) {
+          final active = all.where((p) => !p.archived).toList();
+          final archived = all.where((p) => p.archived).toList();
+          if (all.isEmpty) {
+            return CenteredMessage(
+              '진행 중인 프로젝트가 없습니다.\n참여 중인 논문이나 과제를 추가해 보세요.',
+              action: TextButton(
+                onPressed: () => context.push('/projects/new'),
+                child: const Text('프로젝트 추가'),
+              ),
+            );
+          }
+          return ListView(
+            children: [
+              if (active.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32),
+                  child: CenteredMessage('진행 중인 프로젝트가 없습니다.'),
+                ),
+              for (final p in active) ...[
+                _ProjectRow(project: p),
+                const Divider(indent: 20, endIndent: 20),
+              ],
+              if (archived.isNotEmpty) ...[
+                InkWell(
+                  onTap: () => setState(() => _showArchived = !_showArchived),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                    child: Text(
+                      _showArchived
+                          ? '보관된 프로젝트 접기'
+                          : '보관된 프로젝트 ${archived.length}개',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                ),
+                if (_showArchived)
+                  for (final p in archived) ...[
+                    _ProjectRow(project: p, dimmed: true),
+                    const Divider(indent: 20, endIndent: 20),
+                  ],
+              ],
+              const SizedBox(height: 24),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ProjectRow extends StatelessWidget {
+  const _ProjectRow({required this.project, this.dimmed = false});
+
+  final Project project;
+  final bool dimmed;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final meta = [
+      project.status.label,
+      if (project.venue?.trim().isNotEmpty ?? false) project.venue!.trim(),
+      if (project.myRole?.trim().isNotEmpty ?? false) project.myRole!.trim(),
+    ].join(' · ');
+
+    return InkWell(
+      onTap: () => context.push('/projects/${project.id}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              project.title,
+              style: textTheme.titleSmall?.copyWith(
+                fontSize: 16,
+                color: dimmed ? AppColors.textTertiary : AppColors.text,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(meta, style: textTheme.bodySmall),
+          ],
+        ),
+      ),
+    );
+  }
+}
