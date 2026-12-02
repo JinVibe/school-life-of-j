@@ -7,6 +7,7 @@ import '../../../core/error_message.dart';
 import '../../../core/widgets.dart';
 import '../data/project_repository.dart';
 import '../domain/project.dart';
+import 'project_papers_tab.dart';
 import 'project_tasks_tab.dart';
 
 class ProjectDetailScreen extends ConsumerWidget {
@@ -101,7 +102,8 @@ class ProjectDetailScreen extends ConsumerWidget {
 enum _Tab {
   tasks('할 일'),
   meetings('회의'),
-  deadlines('마감');
+  deadlines('마감'),
+  papers('논문');
 
   const _Tab(this.label);
 
@@ -129,6 +131,7 @@ class _ProjectBodyState extends State<_ProjectBody> {
         _TabBar(selected: _tab, onSelect: (t) => setState(() => _tab = t)),
         ...switch (_tab) {
           _Tab.tasks => [ProjectTasksTab(projectId: widget.project.id)],
+          _Tab.papers => [ProjectPapersTab(projectId: widget.project.id)],
           // 회의는 Phase 3, 외부 마감은 Phase 4 에서 채운다.
           _Tab.meetings || _Tab.deadlines => [
             const Padding(

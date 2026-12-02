@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/auth/ui/login_screen.dart';
 import '../features/home/ui/home_screen.dart';
+import '../features/papers/ui/paper_detail_screen.dart';
+import '../features/papers/ui/paper_list_screen.dart';
 import '../features/projects/ui/project_detail_screen.dart';
 import '../features/projects/ui/project_form_screen.dart';
 import '../features/projects/ui/project_list_screen.dart';
@@ -87,6 +89,17 @@ final routerProvider = Provider<GoRouter>((ref) {
                         ),
                       ),
                     ],
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: '/papers',
+                builder: (_, _) => const PaperListScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) =>
+                        PaperDetailScreen(paperId: state.pathParameters['id']!),
                   ),
                 ],
               ),

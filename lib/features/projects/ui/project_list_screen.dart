@@ -6,6 +6,7 @@ import '../../../app/theme.dart';
 import '../../../core/error_message.dart';
 import '../../../core/widgets.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../papers/data/paper_repository.dart';
 import '../../tasks/data/task_repository.dart';
 import '../../tasks/domain/task_logic.dart';
 import '../data/project_repository.dart';
@@ -61,21 +62,20 @@ class _ProjectListScreenState extends ConsumerState<ProjectListScreen> {
         data: (all) {
           final active = all.where((p) => !p.archived).toList();
           final archived = all.where((p) => p.archived).toList();
-          if (all.isEmpty) {
-            return CenteredMessage(
-              '진행 중인 프로젝트가 없습니다.\n참여 중인 논문이나 과제를 추가해 보세요.',
-              action: TextButton(
-                onPressed: () => context.push('/projects/new'),
-                child: const Text('프로젝트 추가'),
-              ),
-            );
-          }
           return ListView(
             children: [
+              const _PapersEntry(),
+              const Divider(),
               if (active.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 32),
-                  child: CenteredMessage('진행 중인 프로젝트가 없습니다.'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 32),
+                  child: CenteredMessage(
+                    '진행 중인 프로젝트가 없습니다.\n참여 중인 논문이나 과제를 추가해 보세요.',
+                    action: TextButton(
+                      onPressed: () => context.push('/projects/new'),
+                      child: const Text('프로젝트 추가'),
+                    ),
+                  ),
                 ),
               for (final p in active) ...[
                 _ProjectRow(project: p, openTasks: openCounts[p.id] ?? 0),
@@ -150,6 +150,41 @@ class _ProjectRow extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(meta, style: textTheme.bodySmall),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 목록 맨 위 "읽은 논문" 진입 행.
+class _PapersEntry extends ConsumerWidget {
+  const _PapersEntry();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(allPapersProvider).value?.length;
+    final textTheme = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: () => context.push('/papers'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                '읽은 논문',
+                style: textTheme.titleSmall?.copyWith(fontSize: 16),
+              ),
+            ),
+            if (count != null && count > 0)
+              Text('$count편', style: textTheme.bodySmall),
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.chevron_right,
+              size: 20,
+              color: AppColors.textDisabled,
+            ),
           ],
         ),
       ),
