@@ -7,6 +7,7 @@ create type project_status as enum (
 );
 create type task_status as enum ('todo', 'doing', 'done');
 create type requirement_kind as enum ('count', 'check');
+create type paper_status as enum ('to_read', 'reading', 'read');
 
 -- ===== updated_at 자동 갱신 =====
 create or replace function set_updated_at() returns trigger as $$
@@ -124,23 +125,45 @@ create table requirement_projects (
   primary key (requirement_id, project_id)
 );
 
+-- ===== 읽은 논문 (요약: 문제/방법/결과/내 생각) =====
+create table papers (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users on delete cascade,
+  project_id  uuid references projects on delete set null,  -- 선택. 프로젝트가 지워져도 논문은 남긴다
+  title       text not null,
+  authors     text,                 -- 자유 입력 (예: "Vaswani et al.")
+  year        smallint,
+  venue       text,                 -- 학회/저널
+  url         text,                 -- arXiv, DOI 등
+  status      paper_status not null default 'to_read',
+  read_on     date,                 -- 읽은 날짜
+  problem     text,                 -- 요약: 문제
+  method      text,                 -- 요약: 방법
+  result      text,                 -- 요약: 결과
+  my_thoughts text,                 -- 요약: 내 생각
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
 -- ===== 인덱스 =====
 create index on tasks (user_id, status, due_date);
 create index on tasks (project_id);
 create index on meetings (user_id, starts_at);
 create index on deadlines (user_id, due_at);
+create index on papers (user_id, status);
+create index on papers (project_id);
 
 -- ===== 트리거 + RLS (모든 테이블 공통) =====
 do $$
 declare t text;
 begin
-  foreach t in array array['projects','meeting_series','meetings','tasks','deadlines','requirements']
+  foreach t in array array['projects','meeting_series','meetings','tasks','deadlines','requirements','papers']
   loop
     execute format(
       'create trigger %I_updated_at before update on %I for each row execute function set_updated_at()', t, t);
   end loop;
 
-  foreach t in array array['projects','meeting_series','meetings','tasks','deadlines','requirements','requirement_projects']
+  foreach t in array array['projects','meeting_series','meetings','tasks','deadlines','requirements','requirement_projects','papers']
   loop
     execute format('alter table %I enable row level security', t);
     execute format(
@@ -150,4 +173,4 @@ end $$;
 
 -- ===== 기기 간 실시간 동기화 =====
 alter publication supabase_realtime add table
-  projects, meeting_series, meetings, tasks, deadlines, requirements, requirement_projects;
+  projects, meeting_series, meetings, tasks, deadlines, requirements, requirement_projects, papers;
