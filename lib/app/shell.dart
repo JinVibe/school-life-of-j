@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/tasks/ui/quick_add_sheet.dart';
 import 'theme.dart';
 
 /// 하단 탭 4개(홈/프로젝트/캘린더/졸업요건)를 가진 앱 셸.
@@ -28,6 +29,7 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: navigationShell,
+      floatingActionButton: _AddButton(onTap: () => showQuickAddSheet(context)),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
           color: AppColors.background,
@@ -97,6 +99,34 @@ class _TabItem extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 전역 빠른 추가 버튼. 그림자 없는 포인트색 원.
+class _AddButton extends StatelessWidget {
+  const _AddButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: '할 일 추가',
+      child: Material(
+        color: AppColors.point,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: const SizedBox(
+            width: 52,
+            height: 52,
+            child: Icon(Icons.add, color: Colors.white, size: 26),
+          ),
         ),
       ),
     );

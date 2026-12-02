@@ -6,9 +6,11 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/data/auth_repository.dart';
 import '../features/auth/ui/login_screen.dart';
+import '../features/home/ui/home_screen.dart';
 import '../features/projects/ui/project_detail_screen.dart';
 import '../features/projects/ui/project_form_screen.dart';
 import '../features/projects/ui/project_list_screen.dart';
+import '../features/tasks/ui/task_edit_screen.dart';
 import 'placeholder_screen.dart';
 import 'shell.dart';
 
@@ -47,15 +49,17 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(
+        path: '/tasks/:id',
+        builder: (_, state) =>
+            TaskEditScreen(taskId: state.pathParameters['id']!),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(navigationShell: shell),
         branches: [
           StatefulShellBranch(
             routes: [
-              GoRoute(
-                path: '/home',
-                builder: (_, _) => const PlaceholderScreen(title: '홈'),
-              ),
+              GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
             ],
           ),
           StatefulShellBranch(

@@ -6,6 +6,8 @@ import '../../../app/theme.dart';
 import '../../../core/error_message.dart';
 import '../../../core/widgets.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../tasks/data/task_repository.dart';
+import '../../tasks/domain/task_logic.dart';
 import '../data/project_repository.dart';
 import '../domain/project.dart';
 
@@ -30,6 +32,9 @@ class _ProjectListScreenState extends ConsumerState<ProjectListScreen> {
   @override
   Widget build(BuildContext context) {
     final projects = ref.watch(allProjectsProvider);
+    final openCounts = openTaskCounts(
+      ref.watch(tasksProvider).value ?? const [],
+    );
     return Scaffold(
       appBar: AppBar(
         title: const Text('프로젝트'),
@@ -73,7 +78,7 @@ class _ProjectListScreenState extends ConsumerState<ProjectListScreen> {
                   child: CenteredMessage('진행 중인 프로젝트가 없습니다.'),
                 ),
               for (final p in active) ...[
-                _ProjectRow(project: p),
+                _ProjectRow(project: p, openTasks: openCounts[p.id] ?? 0),
                 const Divider(indent: 20, endIndent: 20),
               ],
               if (archived.isNotEmpty) ...[
@@ -91,7 +96,11 @@ class _ProjectListScreenState extends ConsumerState<ProjectListScreen> {
                 ),
                 if (_showArchived)
                   for (final p in archived) ...[
-                    _ProjectRow(project: p, dimmed: true),
+                    _ProjectRow(
+                      project: p,
+                      openTasks: openCounts[p.id] ?? 0,
+                      dimmed: true,
+                    ),
                     const Divider(indent: 20, endIndent: 20),
                   ],
               ],
@@ -105,9 +114,14 @@ class _ProjectListScreenState extends ConsumerState<ProjectListScreen> {
 }
 
 class _ProjectRow extends StatelessWidget {
-  const _ProjectRow({required this.project, this.dimmed = false});
+  const _ProjectRow({
+    required this.project,
+    required this.openTasks,
+    this.dimmed = false,
+  });
 
   final Project project;
+  final int openTasks;
   final bool dimmed;
 
   @override
@@ -117,6 +131,7 @@ class _ProjectRow extends StatelessWidget {
       project.status.label,
       if (project.venue?.trim().isNotEmpty ?? false) project.venue!.trim(),
       if (project.myRole?.trim().isNotEmpty ?? false) project.myRole!.trim(),
+      if (openTasks > 0) '남은 할 일 $openTasks',
     ].join(' · ');
 
     return InkWell(
