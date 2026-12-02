@@ -5,7 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../core/error_message.dart';
 import '../../../core/widgets.dart';
+import '../../../core/clock.dart';
+import '../../../core/date_utils.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../home/domain/meeting_schedule.dart';
+import '../../meetings/data/meeting_repository.dart';
 import '../../papers/data/paper_repository.dart';
 import '../../tasks/data/task_repository.dart';
 import '../../tasks/domain/task_logic.dart';
@@ -36,6 +40,18 @@ class _ProjectListScreenState extends ConsumerState<ProjectListScreen> {
     final openCounts = openTaskCounts(
       ref.watch(tasksProvider).value ?? const [],
     );
+    final now = readNow(ref);
+    final md = ref.watch(meetingDataProvider).value;
+    DateTime? nextMeeting(String projectId) {
+      if (md == null) return null;
+      final next = upcomingMeetings(
+        now: now,
+        meetings: md.meetings.where((m) => m.projectId == projectId).toList(),
+        series: md.series.where((s) => s.projectId == projectId).toList(),
+      );
+      return next.isEmpty ? null : next.first.startsAt;
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('프로젝트'),
@@ -78,7 +94,11 @@ class _ProjectListScreenState extends ConsumerState<ProjectListScreen> {
                   ),
                 ),
               for (final p in active) ...[
-                _ProjectRow(project: p, openTasks: openCounts[p.id] ?? 0),
+                _ProjectRow(
+                  project: p,
+                  openTasks: openCounts[p.id] ?? 0,
+                  nextMeeting: nextMeeting(p.id),
+                ),
                 const Divider(indent: 20, endIndent: 20),
               ],
               if (archived.isNotEmpty) ...[
@@ -117,11 +137,13 @@ class _ProjectRow extends StatelessWidget {
   const _ProjectRow({
     required this.project,
     required this.openTasks,
+    this.nextMeeting,
     this.dimmed = false,
   });
 
   final Project project;
   final int openTasks;
+  final DateTime? nextMeeting;
   final bool dimmed;
 
   @override
@@ -132,6 +154,7 @@ class _ProjectRow extends StatelessWidget {
       if (project.venue?.trim().isNotEmpty ?? false) project.venue!.trim(),
       if (project.myRole?.trim().isNotEmpty ?? false) project.myRole!.trim(),
       if (openTasks > 0) '남은 할 일 $openTasks',
+      if (nextMeeting != null) '다음 회의 ${formatShortDate(nextMeeting!)}',
     ].join(' · ');
 
     return InkWell(

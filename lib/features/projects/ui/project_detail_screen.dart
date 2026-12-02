@@ -7,6 +7,7 @@ import '../../../core/error_message.dart';
 import '../../../core/widgets.dart';
 import '../data/project_repository.dart';
 import '../domain/project.dart';
+import 'project_meetings_tab.dart';
 import 'project_papers_tab.dart';
 import 'project_tasks_tab.dart';
 
@@ -131,9 +132,10 @@ class _ProjectBodyState extends State<_ProjectBody> {
         _TabBar(selected: _tab, onSelect: (t) => setState(() => _tab = t)),
         ...switch (_tab) {
           _Tab.tasks => [ProjectTasksTab(projectId: widget.project.id)],
+          _Tab.meetings => [ProjectMeetingsTab(projectId: widget.project.id)],
           _Tab.papers => [ProjectPapersTab(projectId: widget.project.id)],
-          // 회의는 Phase 3, 외부 마감은 Phase 4 에서 채운다.
-          _Tab.meetings || _Tab.deadlines => [
+          // 외부 마감은 Phase 4 에서 채운다.
+          _Tab.deadlines => [
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 40),
               child: CenteredMessage('준비 중입니다.'),
