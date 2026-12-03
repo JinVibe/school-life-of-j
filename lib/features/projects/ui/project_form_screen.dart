@@ -8,6 +8,7 @@ import '../../../core/select_chip.dart';
 import '../../../core/widgets.dart';
 import '../data/project_repository.dart';
 import '../domain/project.dart';
+import 'venue_input.dart';
 
 /// projectId 가 null 이면 새 프로젝트, 있으면 수정.
 class ProjectFormScreen extends ConsumerWidget {
@@ -147,11 +148,7 @@ class _ProjectFormState extends ConsumerState<_ProjectForm> {
               textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 8),
-            TextField(
-              controller: _venue,
-              decoration: const InputDecoration(labelText: '목표 학회/저널'),
-              textInputAction: TextInputAction.next,
-            ),
+            VenueInput(controller: _venue),
             const SizedBox(height: 24),
             Text(
               '상태',
