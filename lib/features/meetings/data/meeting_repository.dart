@@ -84,8 +84,12 @@ class MeetingRepository {
   Future<void> updateMeeting(Meeting meeting) =>
       _client.from('meetings').update(meeting.toJson()).eq('id', meeting.id);
 
-  Future<void> setCancelled(String id, {required bool cancelled}) =>
-      _client.from('meetings').update({'cancelled': cancelled}).eq('id', id);
+  /// 반복 회의의 한 회차만 삭제. 행을 지우면 그 자리에 회차가 다시 계산되므로
+  /// 행은 "삭제됨(cancelled)" 표시로 남기고 회의록은 비운다.
+  Future<void> deleteOccurrence(String id) => _client
+      .from('meetings')
+      .update({'cancelled': true, 'notes': null})
+      .eq('id', id);
 
   /// 이 회의에서 나온 할 일은 meeting_id 만 비워진 채 남는다.
   Future<void> deleteMeeting(String id) =>

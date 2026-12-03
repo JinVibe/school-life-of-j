@@ -188,6 +188,103 @@ void main() {
     });
   });
 
+  group('반복 설정을 바꾼 뒤', () {
+    test('16시 회차를 열어 둔 날, 규칙을 10시로 바꿔도 그날은 하나만 뜬다', () {
+      final s = series('랩미팅', weekday: 3, startsOn: d(2), hour: 10);
+      final list = occurrencesBetween(
+        fromDay: d(2),
+        toDay: d(9),
+        meetings: [meeting('기록', d(2, 16), seriesId: '랩미팅')],
+        series: [s],
+      );
+      expect(list.map((o) => (o.startsAt, o.meeting?.id)), [
+        (d(2, 16), '기록'),
+        (d(9, 10), null),
+      ]);
+    });
+
+    test('요일을 바꿔도 같은 주에는 하나만 (화 → 목)', () {
+      final s = series('랩미팅', weekday: 4, startsOn: DateTime(2026, 11, 1));
+      final list = occurrencesBetween(
+        fromDay: d(1),
+        toDay: d(10),
+        meetings: [meeting('화요일기록', d(1, 14), seriesId: '랩미팅')],
+        series: [s],
+      );
+      expect(list.map((o) => o.startsAt), [d(1, 14), d(10, 14)]);
+    });
+
+    test('삭제한 회차가 있는 주에는 바뀐 시각의 회차도 안 생긴다', () {
+      final s = series('랩미팅', weekday: 3, startsOn: d(2), hour: 10);
+      final list = occurrencesBetween(
+        fromDay: d(2),
+        toDay: d(2),
+        meetings: [meeting('삭제', d(2, 16), seriesId: '랩미팅', cancelled: true)],
+        series: [s],
+      );
+      expect(list, isEmpty);
+    });
+
+    test('오늘 이후 열어 둔 회차는 새 시각으로 옮기고, 지난 회차는 그대로', () {
+      final s = series(
+        '랩미팅',
+        weekday: 3,
+        startsOn: DateTime(2026, 11, 4),
+        hour: 10,
+        duration: 90,
+      );
+      final moved = rescheduleForRule(
+        series: s,
+        now: d(2, 9),
+        meetings: [
+          meeting('지난주', DateTime(2026, 11, 25, 16), seriesId: '랩미팅'),
+          meeting('오늘', d(2, 16), seriesId: '랩미팅'),
+          meeting('다음주', d(9, 16), seriesId: '랩미팅'),
+          meeting('삭제됨', d(16, 16), seriesId: '랩미팅', cancelled: true),
+          meeting('다른규칙', d(9, 16), seriesId: '다른'),
+          meeting('단발', d(9, 16)),
+        ],
+      );
+      expect(moved.map((m) => (m.id, m.startsAt, m.durationMin)), [
+        ('오늘', d(2, 10), 90),
+        ('다음주', d(9, 10), 90),
+      ]);
+    });
+
+    test('요일을 바꾸면 같은 주의 새 요일로 옮긴다', () {
+      final s = series('랩미팅', weekday: 5, startsOn: d(1));
+      final moved = rescheduleForRule(
+        series: s,
+        now: d(2),
+        meetings: [meeting('수요일', d(9, 14), seriesId: '랩미팅')],
+      );
+      expect(moved.single.startsAt, d(11, 14));
+    });
+
+    test('이미 새 자리에 있는 행이 있으면 그 주의 다른 행은 옮기지 않는다', () {
+      final s = series('랩미팅', weekday: 3, startsOn: d(1), hour: 10);
+      final moved = rescheduleForRule(
+        series: s,
+        now: d(2),
+        meetings: [
+          meeting('옛시각', d(9, 16), seriesId: '랩미팅'),
+          meeting('새시각', d(9, 10), seriesId: '랩미팅'),
+        ],
+      );
+      expect(moved, isEmpty);
+    });
+
+    test('다음 회의도 그 주의 기록을 쓴다', () {
+      final s = series('랩미팅', weekday: 3, startsOn: d(1), hour: 10);
+      final next = nextOccurrenceOf(
+        s,
+        now: d(2, 9),
+        meetings: [meeting('기록', d(2, 16), seriesId: '랩미팅')],
+      );
+      expect(next?.meeting?.id, '기록');
+    });
+  });
+
   group('다가오는 회의', () {
     test('반복 규칙마다 끝나지 않은 다음 회차 1개', () {
       // 오늘 14:00~15:00 회차는 15:00 에 끝났으므로 다음 주

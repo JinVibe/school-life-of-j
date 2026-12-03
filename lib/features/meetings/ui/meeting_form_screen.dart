@@ -8,6 +8,7 @@ import '../../../core/date_utils.dart';
 import '../../../core/error_message.dart';
 import '../../../core/select_chip.dart';
 import '../../../core/widgets.dart';
+import '../../home/domain/meeting_schedule.dart';
 import '../../projects/data/project_repository.dart';
 import '../data/meeting_repository.dart';
 import '../domain/meeting.dart';
@@ -158,6 +159,15 @@ class _MeetingFormState extends ConsumerState<_MeetingForm> {
           await repo.createSeries(series);
         } else {
           await repo.updateSeries(series);
+          // 미리 열어 둔 앞으로의 회차도 새 요일·시각으로 옮긴다.
+          final moves = rescheduleForRule(
+            series: series,
+            meetings: ref.read(allMeetingsProvider).value ?? const [],
+            now: readNow(ref),
+          );
+          for (final m in moves) {
+            await repo.updateMeeting(m);
+          }
         }
         if (mounted) context.pop();
       } else {

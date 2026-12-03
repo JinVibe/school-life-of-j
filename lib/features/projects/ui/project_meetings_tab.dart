@@ -32,13 +32,12 @@ class ProjectMeetingsTab extends ConsumerWidget {
             .where((m) => m.projectId == projectId)
             .toList();
 
-        // 다음 회의 + 앞으로 잡혀 있다가 취소된 회차(되돌릴 수 있게).
-        final upcoming = [
-          ...upcomingMeetings(now: now, meetings: meetings, series: series),
-          for (final m in meetings)
-            if (m.cancelled && m.endsAt.isAfter(now))
-              MeetingOccurrence.fromMeeting(m),
-        ]..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+        // 삭제한 회차는 upcomingMeetings 에서 이미 빠진다.
+        final upcoming = upcomingMeetings(
+          now: now,
+          meetings: meetings,
+          series: series,
+        );
         final past = pastMeetings(now: now, meetings: meetings);
 
         String when(DateTime t) => '${formatShortDate(t)} ${formatTime(t)}';
@@ -69,11 +68,9 @@ class ProjectMeetingsTab extends ConsumerWidget {
                   title: o.title,
                   caption: [
                     when(o.startsAt),
-                    if (o.cancelled) '취소됨',
                     if (o.location?.trim().isNotEmpty ?? false)
                       o.location!.trim(),
                   ].join(' · '),
-                  cancelled: o.cancelled,
                   onTap: () => openOccurrence(context, ref, o),
                 ),
             ],

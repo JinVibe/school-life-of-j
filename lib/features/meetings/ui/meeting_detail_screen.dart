@@ -167,24 +167,19 @@ class _MeetingEditorState extends ConsumerState<_MeetingEditor> {
     _changed();
   }
 
-  Future<void> _setCancelled(bool cancelled) async {
-    try {
-      await _repo.setCancelled(widget.meeting.id, cancelled: cancelled);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(cancelled ? '이 회차를 취소했습니다.' : '취소를 되돌렸습니다.')),
-      );
-    } catch (e) {
-      if (mounted) showErrorSnackBar(context, e);
-    }
-  }
-
+  /// 단발성 회의는 행을 지우고, 반복 회차는 그 회차만 일정에서 뺀다.
   Future<void> _delete() async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('회의를 삭제할까요?'),
-        content: const Text('회의록도 함께 삭제됩니다. 이 회의에서 나온 할 일은 남습니다.'),
+        title: Text(_isSeries ? '이 회차를 삭제할까요?' : '회의를 삭제할까요?'),
+        content: Text(
+          _isSeries
+              ? '이번 회차만 일정에서 빠지고 회의록도 함께 삭제됩니다. '
+                    '이 회의에서 나온 할 일은 남습니다.\n\n'
+                    '반복 회의 전체를 지우려면 반복 설정 수정에서 삭제하세요.'
+              : '회의록도 함께 삭제됩니다. 이 회의에서 나온 할 일은 남습니다.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -203,7 +198,11 @@ class _MeetingEditorState extends ConsumerState<_MeetingEditor> {
     if (ok != true || !mounted) return;
     _timer?.cancel();
     try {
-      await _repo.deleteMeeting(widget.meeting.id);
+      if (_isSeries) {
+        await _repo.deleteOccurrence(widget.meeting.id);
+      } else {
+        await _repo.deleteMeeting(widget.meeting.id);
+      }
       _deleted = true;
       if (mounted) context.pop();
     } catch (e) {
@@ -248,10 +247,6 @@ class _MeetingEditorState extends ConsumerState<_MeetingEditor> {
             icon: const Icon(Icons.more_vert),
             onSelected: (v) {
               switch (v) {
-                case 'cancel':
-                  _setCancelled(true);
-                case 'restore':
-                  _setCancelled(false);
                 case 'series':
                   context.push('/meetings/series/${meeting.seriesId}');
                 case 'delete':
@@ -259,15 +254,12 @@ class _MeetingEditorState extends ConsumerState<_MeetingEditor> {
               }
             },
             itemBuilder: (_) => [
-              if (_isSeries) ...[
-                PopupMenuItem(
-                  value: meeting.cancelled ? 'restore' : 'cancel',
-                  child: Text(meeting.cancelled ? '취소 되돌리기' : '이 회차 취소'),
-                ),
-                if (series != null)
-                  const PopupMenuItem(value: 'series', child: Text('반복 설정 수정')),
-              ] else
-                const PopupMenuItem(value: 'delete', child: Text('삭제')),
+              if (_isSeries && series != null)
+                const PopupMenuItem(value: 'series', child: Text('반복 설정 수정')),
+              PopupMenuItem(
+                value: 'delete',
+                child: Text(_isSeries ? '이 회차 삭제' : '삭제'),
+              ),
             ],
           ),
         ],
@@ -281,18 +273,12 @@ class _MeetingEditorState extends ConsumerState<_MeetingEditor> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (meeting.cancelled)
-                    Text('취소된 회차', style: textTheme.labelSmall),
                   TextField(
                     controller: _title,
                     onChanged: (_) => _changed(),
                     minLines: 1,
                     maxLines: 3,
-                    style: textTheme.titleLarge?.copyWith(
-                      decoration: meeting.cancelled
-                          ? TextDecoration.lineThrough
-                          : null,
-                    ),
+                    style: textTheme.titleLarge,
                     decoration: const InputDecoration(
                       hintText: '제목',
                       border: InputBorder.none,

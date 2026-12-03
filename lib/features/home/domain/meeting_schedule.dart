@@ -108,6 +108,28 @@ Map<String, Meeting> _materialized(List<Meeting> meetings) => {
     if (m.seriesId != null) _slot(m.seriesId!, m.startsAt): m,
 };
 
+/// 그 날짜가 속한 주의 월요일.
+DateTime _weekStart(DateTime t) {
+  final d = dateOnly(t);
+  return _addDays(d, 1 - d.weekday);
+}
+
+String _week(String seriesId, DateTime t) =>
+    '$seriesId@${toDbDate(_weekStart(t))}';
+
+/// 반복 회의는 한 주에 최대 한 번이다. 어떤 주에 이미 그 규칙의 meetings 행이
+/// 있으면(반복 설정의 요일·시각을 바꾸기 전에 열어 둔 회차 등) 그 주의 계산된
+/// 회차는 만들지 않고 행을 쓴다. 같은 날 10시·16시가 둘 다 뜨는 것을 막는다.
+Map<String, Meeting> _materializedWeeks(List<Meeting> meetings) {
+  final result = <String, Meeting>{};
+  for (final m in meetings) {
+    if (m.seriesId != null) {
+      result.putIfAbsent(_week(m.seriesId!, m.startsAt), () => m);
+    }
+  }
+  return result;
+}
+
 int _byTime(MeetingOccurrence a, MeetingOccurrence b) {
   final c = a.startsAt.compareTo(b.startsAt);
   return c != 0 ? c : a.title.compareTo(b.title);
@@ -141,13 +163,15 @@ List<MeetingOccurrence> occurrencesBetween({
 
   final seriesById = {for (final s in series) s.id: s};
   final taken = _materialized(meetings);
+  final takenWeeks = _materializedWeeks(meetings);
   final result = <MeetingOccurrence>[
     for (final m in meetings)
       if (inRange(m.startsAt)) _withSeries(m, seriesById),
   ];
   for (final s in series) {
     for (final t in seriesStartsBetween(s, from, to)) {
-      if (!taken.containsKey(_slot(s.id, t))) {
+      if (!taken.containsKey(_slot(s.id, t)) &&
+          !takenWeeks.containsKey(_week(s.id, t))) {
         result.add(MeetingOccurrence.virtual(s, t));
       }
     }
@@ -163,9 +187,10 @@ MeetingOccurrence? nextOccurrenceOf(
   required List<Meeting> meetings,
 }) {
   final taken = _materialized(meetings);
+  final takenWeeks = _materializedWeeks(meetings);
   // 끝나지 않는 규칙이 전부 취소돼 있어도 멈추도록 상한을 둔다.
   for (final t in seriesStartsFrom(s, now).take(520)) {
-    final m = taken[_slot(s.id, t)];
+    final m = taken[_slot(s.id, t)] ?? takenWeeks[_week(s.id, t)];
     final occ = m == null
         ? MeetingOccurrence.virtual(s, t)
         : MeetingOccurrence.fromMeeting(m, series: s);
@@ -203,3 +228,41 @@ List<Meeting> pastMeetings({
 }) =>
     meetings.where((m) => !m.cancelled && !m.endsAt.isAfter(now)).toList()
       ..sort((a, b) => b.startsAt.compareTo(a.startsAt));
+
+/// 반복 설정을 바꿨을 때 옮겨야 할 회차들.
+///
+/// 오늘 이후에 미리 열어 둔(meetings 행이 있는) 회차를 같은 주 안의 새 요일·시각,
+/// 새 회의 길이로 옮긴다. 지난 회차는 기록이라 그대로 둔다.
+/// 새 규칙에서 그 주에 회차가 없으면(간격·종료일 변경 등) 옮기지 않는다.
+List<Meeting> rescheduleForRule({
+  required MeetingSeries series,
+  required List<Meeting> meetings,
+  required DateTime now,
+}) {
+  final today = dateOnly(now);
+  final plans = <(Meeting, DateTime)>[];
+  for (final m in meetings) {
+    if (m.seriesId != series.id || m.cancelled) continue;
+    if (dateOnly(m.startsAt).isBefore(today)) continue;
+    final monday = _weekStart(m.startsAt);
+    final slots = seriesStartsBetween(series, monday, _addDays(monday, 6));
+    if (slots.isNotEmpty) plans.add((m, slots.first));
+  }
+  // 이미 새 자리에 있는 행이 그 자리를 먼저 차지한다 (같은 자리로 두 행이 가지 않게).
+  final targets = {
+    for (final (m, next) in plans)
+      if (m.startsAt == next) next,
+  };
+  final moved = <Meeting>[];
+  for (final (m, next) in plans) {
+    if (m.startsAt == next) {
+      if (m.durationMin != series.durationMin) {
+        moved.add(m.copyWith(durationMin: series.durationMin));
+      }
+      continue;
+    }
+    if (!targets.add(next)) continue;
+    moved.add(m.copyWith(startsAt: next, durationMin: series.durationMin));
+  }
+  return moved;
+}
