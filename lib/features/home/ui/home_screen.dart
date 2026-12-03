@@ -9,13 +9,12 @@ import '../../../core/clock.dart';
 import '../../../core/date_utils.dart';
 import '../../../core/error_message.dart';
 import '../../../core/widgets.dart';
-import '../../meetings/data/meeting_repository.dart';
+import '../../deadlines/ui/deadline_row.dart';
 import '../../meetings/ui/meeting_row.dart';
-import '../../projects/data/project_repository.dart';
-import '../../projects/domain/project.dart';
 import '../../tasks/data/task_repository.dart';
 import '../../tasks/domain/task.dart';
 import '../../tasks/ui/task_row.dart';
+import '../data/home_sources.dart';
 import '../domain/home_builder.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -105,82 +104,118 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final now = readNow(ref);
-    final tasks = ref.watch(tasksProvider);
-    final meetingData = ref.watch(meetingDataProvider);
-    final projects = {
-      for (final p in ref.watch(allProjectsProvider).value ?? const <Project>[])
-        p.id: p,
-    };
+    final sources = ref.watch(homeSourcesProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text(formatLongDate(dateOnly(now)))),
       body: AsyncBody(
-        value: tasks,
-        data: (list) => AsyncBody(
-          value: meetingData,
-          data: (md) {
-            final input = [for (final t in list) _fading[t.id] ?? t];
-            final home = buildHome(
-              now: now,
-              tasks: input,
-              meetings: md.meetings,
-              series: md.series,
-            );
-            if (home.isEmpty) {
-              return const CenteredMessage('예정된 할 일이 없습니다.');
-            }
+        value: sources,
+        data: (src) {
+          final projects = {for (final p in src.projects) p.id: p};
+          String? tagOf(String? projectId) =>
+              projectId == null ? null : projects[projectId]?.tag;
 
-            Widget row(Task t, {String? caption, bool alert = false}) =>
-                TaskRow(
-                  key: ValueKey(t.id),
-                  task: t,
-                  checked: _fading.containsKey(t.id) ? true : null,
-                  tag: t.projectId == null ? null : projects[t.projectId]?.tag,
-                  caption: caption,
-                  captionIsAlert: alert,
-                  onToggle: (v) => _toggle(t, v),
-                  onTap: isLocalTask(t)
-                      ? null
-                      : () => context.push('/tasks/${t.id}'),
-                );
+          final home = buildHome(
+            now: now,
+            tasks: [for (final t in src.tasks) _fading[t.id] ?? t],
+            meetings: src.meetings,
+            series: src.series,
+            deadlines: src.deadlines,
+            requirements: src.requirements,
+            linkedAcceptedCounts: src.linkedAcceptedCountsByRequirement,
+          );
+          if (home.isEmpty) {
+            return const CenteredMessage('예정된 할 일이 없습니다.');
+          }
 
-            return ListView(
-              padding: const EdgeInsets.only(bottom: 96),
-              children: [
-                if (home.overdue.isNotEmpty) ...[
-                  const SectionHeader('지난 일'),
-                  for (final o in home.overdue)
-                    row(o.task, caption: '${o.daysOverdue}일 지남', alert: true),
-                ],
-                if (home.todayMeetings.isNotEmpty ||
-                    home.todayTasks.isNotEmpty) ...[
-                  const SectionHeader('오늘'),
-                  for (final o in home.todayMeetings)
-                    MeetingRow(
-                      key: ValueKey(o.key),
-                      leading: formatTime(o.startsAt),
-                      title: o.title,
-                      caption: o.location?.trim().isEmpty ?? true
-                          ? null
-                          : o.location!.trim(),
-                      tag: o.projectId == null
-                          ? null
-                          : projects[o.projectId]?.tag,
-                      dimmed: !o.endsAt.isAfter(now),
-                      onTap: () => openOccurrence(context, ref, o),
-                    ),
-                  for (final t in home.todayTasks) row(t),
-                ],
-                if (home.thisWeek.isNotEmpty) ...[
-                  const SectionHeader('이번 주'),
-                  for (final g in home.thisWeek) ...[
-                    _DayHeader(formatShortDate(g.date)),
-                    for (final t in g.tasks) row(t),
-                  ],
+          Widget row(Task t, {String? caption, bool alert = false}) => TaskRow(
+            key: ValueKey(t.id),
+            task: t,
+            checked: _fading.containsKey(t.id) ? true : null,
+            tag: tagOf(t.projectId),
+            caption: caption,
+            captionIsAlert: alert,
+            onToggle: (v) => _toggle(t, v),
+            onTap: isLocalTask(t) ? null : () => context.push('/tasks/${t.id}'),
+          );
+
+          return ListView(
+            padding: const EdgeInsets.only(bottom: 96),
+            children: [
+              if (home.overdue.isNotEmpty) ...[
+                const SectionHeader('지난 일'),
+                for (final o in home.overdue)
+                  row(o.task, caption: '${o.daysOverdue}일 지남', alert: true),
+              ],
+              if (home.todayMeetings.isNotEmpty ||
+                  home.todayTasks.isNotEmpty) ...[
+                const SectionHeader('오늘'),
+                for (final o in home.todayMeetings)
+                  MeetingRow(
+                    key: ValueKey(o.key),
+                    leading: formatTime(o.startsAt),
+                    title: o.title,
+                    caption: o.location?.trim().isEmpty ?? true
+                        ? null
+                        : o.location!.trim(),
+                    tag: tagOf(o.projectId),
+                    dimmed: !o.endsAt.isAfter(now),
+                    onTap: () => openOccurrence(context, ref, o),
+                  ),
+                for (final t in home.todayTasks) row(t),
+              ],
+              if (home.thisWeek.isNotEmpty) ...[
+                const SectionHeader('이번 주'),
+                for (final g in home.thisWeek) ...[
+                  _DayHeader(formatShortDate(g.date)),
+                  for (final t in g.tasks) row(t),
                 ],
               ],
-            );
-          },
+              if (home.upcomingDeadlines.isNotEmpty) ...[
+                const SectionHeader('다가오는 마감'),
+                for (final d in home.upcomingDeadlines)
+                  DeadlineRow(
+                    key: ValueKey(d.deadline.id),
+                    deadline: d.deadline,
+                    days: d.days,
+                    tag: tagOf(d.deadline.projectId),
+                  ),
+              ],
+              if (home.requirements.isNotEmpty) ...[
+                const SectionHeader('졸업요건'),
+                _RequirementSummary(home.requirementSummary),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// 졸업요건 한 줄 요약. 탭하면 졸업요건 탭으로.
+class _RequirementSummary extends StatelessWidget {
+  const _RequirementSummary(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => context.go('/requirements'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 16, 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
+            ),
+            const Icon(
+              Icons.chevron_right,
+              size: 20,
+              color: AppColors.textDisabled,
+            ),
+          ],
         ),
       ),
     );

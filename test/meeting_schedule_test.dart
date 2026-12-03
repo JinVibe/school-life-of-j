@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:school_life/features/home/domain/home_builder.dart';
+import 'package:school_life/features/home/domain/home_builder.dart' as hb;
 import 'package:school_life/features/home/domain/meeting_schedule.dart';
 import 'package:school_life/features/meetings/domain/meeting.dart';
 import 'package:school_life/features/tasks/domain/task.dart';
@@ -39,6 +39,21 @@ Meeting meeting(
   seriesId: seriesId,
   cancelled: cancelled,
   durationMin: duration,
+);
+
+hb.HomeData buildHome({
+  required DateTime now,
+  required List<Task> tasks,
+  required List<Meeting> meetings,
+  required List<MeetingSeries> series,
+}) => hb.buildHome(
+  now: now,
+  tasks: tasks,
+  meetings: meetings,
+  series: series,
+  deadlines: const [],
+  requirements: const [],
+  linkedAcceptedCounts: const {},
 );
 
 void main() {

@@ -7,7 +7,8 @@ import '../../../core/error_message.dart';
 import '../../home/domain/meeting_schedule.dart';
 import '../data/meeting_repository.dart';
 
-/// 회의 한 줄: (왼쪽 시각) / 제목 + 보조 문구 / 오른쪽 회색 프로젝트 태그.
+/// 일정 한 줄: (왼쪽 시각/D-day) / 제목 + 보조 문구 / 오른쪽 회색 프로젝트 태그.
+/// 회의와 외부 마감이 함께 쓴다.
 class MeetingRow extends StatelessWidget {
   const MeetingRow({
     super.key,
@@ -17,6 +18,7 @@ class MeetingRow extends StatelessWidget {
     this.tag,
     this.dimmed = false,
     this.cancelled = false,
+    this.alert = false,
     this.onTap,
   });
 
@@ -30,6 +32,9 @@ class MeetingRow extends StatelessWidget {
   /// 이미 끝난 회의.
   final bool dimmed;
   final bool cancelled;
+
+  /// 지난 마감처럼 왼쪽 글자를 빨간색으로 (연체 표시에만).
+  final bool alert;
   final VoidCallback? onTap;
 
   @override
@@ -49,7 +54,11 @@ class MeetingRow extends StatelessWidget {
                 child: Text(
                   leading!,
                   style: textTheme.bodyLarge?.copyWith(
-                    color: faded ? AppColors.textDisabled : AppColors.point,
+                    color: faded
+                        ? AppColors.textDisabled
+                        : alert
+                        ? AppColors.overdue
+                        : AppColors.point,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
