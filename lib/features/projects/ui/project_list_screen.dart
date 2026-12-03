@@ -8,6 +8,8 @@ import '../../../core/widgets.dart';
 import '../../../core/clock.dart';
 import '../../../core/date_utils.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../deadlines/data/deadline_repository.dart';
+import '../../deadlines/domain/deadline.dart';
 import '../../home/domain/meeting_schedule.dart';
 import '../../meetings/data/meeting_repository.dart';
 import '../../papers/data/paper_repository.dart';
@@ -50,6 +52,22 @@ class _ProjectListScreenState extends ConsumerState<ProjectListScreen> {
         series: md.series.where((s) => s.projectId == projectId).toList(),
       );
       return next.isEmpty ? null : next.first.startsAt;
+    }
+
+    final deadlines = ref.watch(allDeadlinesProvider).value ?? const [];
+    // 지나지 않은 미완료 마감 중 가장 가까운 것: "D-12 NeurIPS"
+    String? nearestDeadline(String projectId) {
+      final open =
+          deadlines
+              .where(
+                (d) =>
+                    d.projectId == projectId && !d.done && d.dueAt.isAfter(now),
+              )
+              .toList()
+            ..sort((a, b) => a.dueAt.compareTo(b.dueAt));
+      if (open.isEmpty) return null;
+      final d = open.first;
+      return '${dDayLabel(dDays(now, d.dueAt))} ${d.title}';
     }
 
     return Scaffold(
@@ -98,6 +116,7 @@ class _ProjectListScreenState extends ConsumerState<ProjectListScreen> {
                   project: p,
                   openTasks: openCounts[p.id] ?? 0,
                   nextMeeting: nextMeeting(p.id),
+                  deadline: nearestDeadline(p.id),
                 ),
                 const Divider(indent: 20, endIndent: 20),
               ],
@@ -138,12 +157,16 @@ class _ProjectRow extends StatelessWidget {
     required this.project,
     required this.openTasks,
     this.nextMeeting,
+    this.deadline,
     this.dimmed = false,
   });
 
   final Project project;
   final int openTasks;
   final DateTime? nextMeeting;
+
+  /// 가장 가까운 외부 마감 ("D-12 NeurIPS").
+  final String? deadline;
   final bool dimmed;
 
   @override
@@ -155,6 +178,7 @@ class _ProjectRow extends StatelessWidget {
       if (project.myRole?.trim().isNotEmpty ?? false) project.myRole!.trim(),
       if (openTasks > 0) '남은 할 일 $openTasks',
       if (nextMeeting != null) '다음 회의 ${formatShortDate(nextMeeting!)}',
+      ?deadline,
     ].join(' · ');
 
     return InkWell(

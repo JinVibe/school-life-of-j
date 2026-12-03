@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/data/auth_repository.dart';
 import '../features/auth/ui/login_screen.dart';
+import '../features/calendar/ui/calendar_screen.dart';
+import '../features/deadlines/ui/deadline_form_screen.dart';
 import '../features/home/ui/home_screen.dart';
 import '../features/meetings/domain/meeting.dart';
 import '../features/meetings/ui/meeting_detail_screen.dart';
@@ -15,8 +17,9 @@ import '../features/papers/ui/paper_list_screen.dart';
 import '../features/projects/ui/project_detail_screen.dart';
 import '../features/projects/ui/project_form_screen.dart';
 import '../features/projects/ui/project_list_screen.dart';
+import '../features/requirements/ui/requirement_form_screen.dart';
+import '../features/requirements/ui/requirements_screen.dart';
 import '../features/tasks/ui/task_edit_screen.dart';
-import 'placeholder_screen.dart';
 import 'shell.dart';
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -77,6 +80,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           initial: state.extra is Meeting ? state.extra! as Meeting : null,
         ),
       ),
+      GoRoute(
+        path: '/deadlines/new',
+        builder: (_, state) =>
+            DeadlineFormScreen(projectId: state.uri.queryParameters['project']),
+      ),
+      GoRoute(
+        path: '/deadlines/:id',
+        builder: (_, state) =>
+            DeadlineFormScreen(deadlineId: state.pathParameters['id']!),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(navigationShell: shell),
         branches: [
@@ -130,7 +143,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/calendar',
-                builder: (_, _) => const PlaceholderScreen(title: '캘린더'),
+                builder: (_, _) => const CalendarScreen(),
               ),
             ],
           ),
@@ -138,7 +151,21 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/requirements',
-                builder: (_, _) => const PlaceholderScreen(title: '졸업요건'),
+                builder: (_, _) => const RequirementsScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, _) => const RequirementFormScreen(),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, state) => RequirementFormScreen(
+                      requirementId: state.pathParameters['id']!,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
