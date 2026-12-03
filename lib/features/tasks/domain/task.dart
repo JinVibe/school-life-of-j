@@ -96,6 +96,22 @@ class Task {
     createdAt: createdAt,
   );
 
+  /// 마감일만 바꾼 사본 (일괄 이월용).
+  Task withDueDate(DateTime? due) => Task(
+    id: id,
+    title: title,
+    projectId: projectId,
+    meetingId: meetingId,
+    detail: detail,
+    dueDate: due,
+    dueTime: dueTime,
+    status: status,
+    priority: priority,
+    completedAt: completedAt,
+    sortOrder: sortOrder,
+    createdAt: createdAt,
+  );
+
   /// 서버 반영 여부 판단용: 사용자가 바꿀 수 있는 필드가 같은지.
   bool sameContent(Task other) =>
       title == other.title &&

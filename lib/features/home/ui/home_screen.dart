@@ -15,7 +15,9 @@ import '../../tasks/data/task_repository.dart';
 import '../../tasks/domain/task.dart';
 import '../../tasks/ui/task_row.dart';
 import '../data/home_sources.dart';
+import '../domain/focus_cards.dart';
 import '../domain/home_builder.dart';
+import 'focus_card_view.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -115,16 +117,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           String? tagOf(String? projectId) =>
               projectId == null ? null : projects[projectId]?.tag;
 
+          final tasks = [for (final t in src.tasks) _fading[t.id] ?? t];
+          final focus = buildFocusCards(
+            now: now,
+            tasks: tasks,
+            meetings: src.meetings,
+            series: src.series,
+            deadlines: src.deadlines,
+          );
           final home = buildHome(
             now: now,
-            tasks: [for (final t in src.tasks) _fading[t.id] ?? t],
+            tasks: tasks,
             meetings: src.meetings,
             series: src.series,
             deadlines: src.deadlines,
             requirements: src.requirements,
             linkedAcceptedCounts: src.linkedAcceptedCountsByRequirement,
           );
-          if (home.isEmpty) {
+          if (home.isEmpty && focus.isEmpty) {
             return const CenteredMessage('예정된 할 일이 없습니다.');
           }
 
@@ -142,6 +152,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           return ListView(
             padding: const EdgeInsets.only(bottom: 96),
             children: [
+              // 지금 상황에 맞춰 바뀌는 카드 (회의 준비, 마감 집중, 아침/저녁)
+              for (final c in focus) FocusCardView(card: c),
               if (home.overdue.isNotEmpty) ...[
                 const SectionHeader('지난 일'),
                 for (final o in home.overdue)
