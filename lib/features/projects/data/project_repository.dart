@@ -33,6 +33,11 @@ class ProjectRepository {
 
   Future<void> setArchived(String id, {required bool archived}) =>
       _client.from('projects').update({'archived': archived}).eq('id', id);
+
+  /// DB 제약에 따라 할 일·회의·반복 회의·외부 마감·요건 연결은 함께 삭제되고,
+  /// 논문은 project_id 만 비워진 채 남는다.
+  Future<void> delete(String id) =>
+      _client.from('projects').delete().eq('id', id);
 }
 
 final projectRepositoryProvider = Provider<ProjectRepository>(
