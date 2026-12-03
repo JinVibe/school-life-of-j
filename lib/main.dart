@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
+import 'core/app_update.dart';
 import 'core/env.dart';
 
 Future<void> main() async {
@@ -22,5 +23,5 @@ Future<void> main() async {
     url: Env.supabaseUrl,
     publishableKey: Env.supabaseAnonKey,
   );
-  runApp(const ProviderScope(child: App()));
+  runApp(const ProviderScope(child: AppUpdateWatcher(child: App())));
 }

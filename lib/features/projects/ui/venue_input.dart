@@ -100,43 +100,47 @@ class _VenueInputState extends ConsumerState<VenueInput> {
         text != _picked &&
         (options.isNotEmpty || _loading);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          controller: widget.controller,
-          focusNode: _focus,
-          onChanged: _onChanged,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: widget.label,
-            hintText: '약어나 이름 (예: CHI, Journal of Marketing)',
-          ),
-        ),
-        if (show)
-          Container(
-            margin: const EdgeInsets.only(top: 4),
-            decoration: BoxDecoration(
-              border: Border.all(color: AppColors.divider),
-              borderRadius: BorderRadius.circular(8),
+    // 후보 목록도 입력칸의 일부로 묶는다. 묶지 않으면 후보를 누르는 순간
+    // "바깥을 눌렀다"며 포커스가 풀리고 목록이 사라져서 선택이 안 된다.
+    return TextFieldTapRegion(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: widget.controller,
+            focusNode: _focus,
+            onChanged: _onChanged,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              labelText: widget.label,
+              hintText: '약어나 이름 (예: CHI, Journal of Marketing)',
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final v in options)
-                  _OptionRow(venue: v, onTap: () => _pick(v)),
-                if (_loading)
-                  Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Text(
-                      '다른 학회/저널 찾는 중…',
-                      style: Theme.of(context).textTheme.bodySmall,
+          ),
+          if (show)
+            Container(
+              margin: const EdgeInsets.only(top: 4),
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColors.divider),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final v in options)
+                    _OptionRow(venue: v, onTap: () => _pick(v)),
+                  if (_loading)
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(
+                        '다른 학회/저널 찾는 중…',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
