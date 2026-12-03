@@ -115,7 +115,7 @@ HomeData buildHome({
 - `web/index.html`: apple-touch-icon, `apple-mobile-web-app-capable`, status bar 스타일, viewport-fit=cover
 - 노치/홈 인디케이터 영역은 SafeArea 처리
 - Flutter 웹의 서비스 워커/PWA 캐싱 동작은 버전마다 바뀌고 있으니 **현재 stable 문서를 확인하고** 업데이트 후 옛 버전이 남지 않는 쪽으로 설정할 것
-- 로딩 중 흰 화면 대신 index.html에 간단한 스플래시(앱 이름 텍스트) 표시
+- 스플래시는 두지 않는다 (사용자 결정으로 제거)
 
 ## 6. 배포
 

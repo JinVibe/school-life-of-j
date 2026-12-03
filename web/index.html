@@ -26,37 +26,9 @@
       margin: 0;
       background: #FFFFFF;
     }
-    /* Flutter 첫 화면이 그려질 때까지 보이는 스플래시 */
-    #splash {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #FFFFFF;
-      color: #191F28;
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
-        "Malgun Gothic", "Noto Sans KR", sans-serif;
-      font-size: 20px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      transition: opacity 0.2s ease-out;
-    }
-    #splash.hidden {
-      opacity: 0;
-    }
   </style>
 </head>
 <body>
-  <div id="splash">대학원생 J</div>
-  <script>
-    window.addEventListener('flutter-first-frame', function () {
-      var splash = document.getElementById('splash');
-      if (!splash) return;
-      splash.classList.add('hidden');
-      setTimeout(function () { splash.remove(); }, 250);
-    });
-  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
