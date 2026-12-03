@@ -108,7 +108,7 @@ HomeData buildHome({
 
 ## 5. PWA
 
-- `web/manifest.json`: name "연구 일정", short_name "연구일정", display standalone, 흰색 theme/background, 192/512 아이콘 + maskable
+- `web/manifest.json`: name "대학원생 J", short_name "대학원생 J", display standalone, 흰색 theme/background, 192/512 아이콘 + maskable
 - `web/index.html`: apple-touch-icon, `apple-mobile-web-app-capable`, status bar 스타일, viewport-fit=cover
 - 노치/홈 인디케이터 영역은 SafeArea 처리
 - Flutter 웹의 서비스 워커/PWA 캐싱 동작은 버전마다 바뀌고 있으니 **현재 stable 문서를 확인하고** 업데이트 후 옛 버전이 남지 않는 쪽으로 설정할 것

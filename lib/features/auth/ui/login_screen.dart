@@ -58,7 +58,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('연구 일정', style: textTheme.headlineSmall),
+                  Text('대학원생 J', style: textTheme.headlineSmall),
                   const SizedBox(height: 6),
                   Text(
                     '이메일과 비밀번호로 로그인하세요.',
