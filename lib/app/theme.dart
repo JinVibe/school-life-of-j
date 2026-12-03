@@ -5,7 +5,7 @@ class AppColors {
   const AppColors._();
 
   static const background = Color(0xFFFFFFFF);
-  static const point = Color(0xFF3182F6);
+  static const point = Color(0xFF0C874D); // 로고 초록
   static const text = Color(0xFF191F28);
   static const textSecondary = Color(0xFF4E5968);
   static const textTertiary = Color(0xFF8B95A1);
